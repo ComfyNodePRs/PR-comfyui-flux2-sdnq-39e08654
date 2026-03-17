@@ -1,0 +1,81 @@
+"""Model discovery helpers for FLUX.2 Klein diffusers checkpoints."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+from ..integrations.comfy_paths import get_folder_paths
+from . import MANUAL_ENTRY
+
+_TARGET_CLASS = "Flux2KleinPipeline"
+
+
+def _read_model_index(model_root: str) -> dict[str, object] | None:
+    model_index = Path(model_root) / "model_index.json"
+    if not model_index.is_file():
+        return None
+    try:
+        return json.loads(model_index.read_text())
+    except Exception:
+        return None
+
+
+def _is_flux2_klein_model(model_root: str) -> bool:
+    index = _read_model_index(model_root)
+    if index is None:
+        return False
+    return index.get("_class_name") == _TARGET_CLASS
+
+
+def _sort_key(name: str) -> tuple[int, int, str]:
+    lower_name = name.lower()
+    prefers_sdnq = 0 if "sdnq" in lower_name else 1
+    prefers_target = 0 if ("flux" in lower_name and "klein" in lower_name) else 1
+    return (prefers_sdnq, prefers_target, lower_name)
+
+
+def list_flux2_klein_models() -> list[str]:
+    discovered: list[str] = []
+    for search_path in get_folder_paths("diffusers"):
+        root_path = Path(search_path)
+        if not root_path.exists():
+            continue
+        for root, _dirs, files in os.walk(root_path, followlinks=True):
+            if "model_index.json" not in files:
+                continue
+            if not _is_flux2_klein_model(root):
+                continue
+            discovered.append(os.path.relpath(root, start=root_path))
+    if not discovered:
+        return [MANUAL_ENTRY]
+    return [MANUAL_ENTRY] + sorted(set(discovered), key=_sort_key)
+
+
+def default_model_source() -> str:
+    options = list_flux2_klein_models()
+    if len(options) <= 1:
+        return MANUAL_ENTRY
+    return options[1]
+
+
+def resolve_diffusers_path(model_name: str) -> str:
+    candidate_name = os.path.expanduser(model_name.strip())
+    for search_path in get_folder_paths("diffusers"):
+        candidate = Path(search_path) / candidate_name
+        if candidate.exists():
+            return str(candidate)
+    return candidate_name
+
+
+def resolve_model_source_selection(
+    model_source: str, model_source_custom: str | None
+) -> str:
+    custom = (model_source_custom or "").strip()
+    if custom:
+        return resolve_diffusers_path(custom)
+    selected = (model_source or "").strip()
+    if selected and selected != MANUAL_ENTRY:
+        return resolve_diffusers_path(selected)
+    return ""

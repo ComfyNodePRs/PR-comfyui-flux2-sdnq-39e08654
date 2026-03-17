@@ -101,6 +101,15 @@
           "localized_name": "quantized_matmul"
         },
         {
+          "name": "text_encoder_residency",
+          "type": "COMBO",
+          "widget": {
+            "name": "text_encoder_residency"
+          },
+          "link": null,
+          "localized_name": "text_encoder_residency"
+        },
+        {
           "name": "local_files_only",
           "type": "BOOLEAN",
           "widget": {
@@ -145,6 +154,7 @@
       },
       "widgets_values": [
         "FLUX.2-klein-9B-SDNQ-4bit-dynamic-svd-r32",
+        "auto",
         "auto",
         "auto",
         "auto",

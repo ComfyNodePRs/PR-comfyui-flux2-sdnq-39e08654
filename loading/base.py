@@ -19,7 +19,20 @@ from ..integrations.sdnq import (
 )
 from ..integrations.torch_devices import resolve_device_and_dtype
 from ..session.cache import clear_session_cache, get_cached_session, store_session
-from ..session.models import Flux2PipelineSession
+from ..session.models import Flux2PipelineSession, resolve_text_encoder_residency
+
+
+def _log_affine_summary(module_name: str, model) -> None:
+    summary = getattr(model, "_sdnq_mps_affine_summary", None)
+    if not summary:
+        return
+    log_info(
+        f"{module_name} mps_affine "
+        f"prepared={summary.get('prepared_count', 0)}/{summary.get('supported_count', 0)} "
+        f"fallbacks={summary.get('fallback_count', 0)} "
+        f"payload_bytes={summary.get('prepared_payload_bytes', 0)} "
+        f"storage={summary.get('storage_policy', 'unknown')}"
+    )
 
 
 def load_flux2_pipeline(
@@ -30,6 +43,7 @@ def load_flux2_pipeline(
     local_files_only: bool,
     low_cpu_mem_usage: bool,
     model_source_custom: str | None = None,
+    text_encoder_residency: str = "auto",
 ) -> Flux2PipelineSession:
     selected_source = resolve_model_source_selection(model_source, model_source_custom)
     if not selected_source:
@@ -40,6 +54,10 @@ def load_flux2_pipeline(
         raise ValueError("Select a FLUX.2 Klein model or provide a custom model source.")
 
     device_ctx = resolve_device_and_dtype(device, dtype)
+    resolved_text_encoder_residency = resolve_text_encoder_residency(
+        text_encoder_residency,
+        device_ctx.device,
+    )
 
     requested_qmm = quantized_matmul == "enable"
     if quantized_matmul == "auto" and device_ctx.device_type in {"cuda", "mps"}:
@@ -51,6 +69,7 @@ def load_flux2_pipeline(
         device_ctx.device_type,
         device_ctx.dtype,
         use_qmm,
+        resolved_text_encoder_residency,
         local_files_only,
         low_cpu_mem_usage,
     )
@@ -74,7 +93,8 @@ def load_flux2_pipeline(
     log_info(
         f"Loading model={selected_source} device={device_ctx.device_type} "
         f"dtype={device_ctx.dtype_name} quantized_matmul={use_qmm} "
-        f"quantized_matmul_reason={qmm_reason}"
+        f"quantized_matmul_reason={qmm_reason} "
+        f"text_encoder_residency={resolved_text_encoder_residency}"
     )
 
     pipeline = Flux2KleinPipeline.from_pretrained(
@@ -92,12 +112,14 @@ def load_flux2_pipeline(
                 dtype=device_ctx.dtype,
                 use_quantized_matmul=use_qmm,
             )
+            _log_affine_summary("transformer", pipeline.transformer)
         if getattr(pipeline, "text_encoder", None) is not None:
             pipeline.text_encoder = apply_sdnq_options_to_model(
                 pipeline.text_encoder,
                 dtype=device_ctx.dtype,
                 use_quantized_matmul=use_qmm,
             )
+            _log_affine_summary("text_encoder", pipeline.text_encoder)
     elif requested_qmm and not use_qmm:
         log_info(f"Quantized matmul disabled: {qmm_reason}")
 
@@ -108,6 +130,7 @@ def load_flux2_pipeline(
         model_source=selected_source,
         quantized_matmul=use_qmm,
         is_distilled=bool(getattr(pipeline.config, "is_distilled", False)),
+        text_encoder_residency=resolved_text_encoder_residency,
     )
     store_session(cache_key, session)
     return session

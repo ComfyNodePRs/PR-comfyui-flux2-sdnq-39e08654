@@ -6,6 +6,7 @@ from comfy_api.latest import io
 
 from ..catalog.models import default_model_source, list_flux2_klein_models
 from ..loading.base import load_flux2_pipeline
+from ..session.models import TEXT_ENCODER_RESIDENCY_OPTIONS
 from .io_types import Flux2PipelineIO
 
 
@@ -47,6 +48,13 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
                     advanced=True,
                     tooltip="Enable SDNQ quantized matmul when the backend supports it.",
                 ),
+                io.Combo.Input(
+                    "text_encoder_residency",
+                    options=list(TEXT_ENCODER_RESIDENCY_OPTIONS),
+                    default="auto",
+                    advanced=True,
+                    tooltip="Keep the text encoder loaded or park it after prompt encoding to reduce accelerator memory.",
+                ),
                 io.Boolean.Input(
                     "local_files_only",
                     default=True,
@@ -76,6 +84,7 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
         device: str,
         dtype: str,
         quantized_matmul: str,
+        text_encoder_residency: str,
         local_files_only: bool,
         low_cpu_mem_usage: bool,
         model_source_custom: str = "",
@@ -85,6 +94,7 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
             device=device,
             dtype=dtype,
             quantized_matmul=quantized_matmul,
+            text_encoder_residency=text_encoder_residency,
             local_files_only=local_files_only,
             low_cpu_mem_usage=low_cpu_mem_usage,
             model_source_custom=model_source_custom,

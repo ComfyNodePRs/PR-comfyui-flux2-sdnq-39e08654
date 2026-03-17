@@ -191,8 +191,8 @@
         -40
       ],
       "size": [
-        340,
-        280
+        360,
+        300
       ],
       "flags": {},
       "order": 2,
@@ -205,10 +205,10 @@
           "localized_name": "pipeline"
         },
         {
-          "name": "image",
+          "name": "references.reference0",
           "type": "IMAGE",
           "link": 2,
-          "localized_name": "image"
+          "localized_name": "references.reference0"
         },
         {
           "name": "prompt",
@@ -293,7 +293,7 @@
       "id": 4,
       "type": "PreviewImage",
       "pos": [
-        320,
+        340,
         0
       ],
       "size": [

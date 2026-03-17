@@ -1,0 +1,410 @@
+{
+  "id": "76d9d88a-19b9-4df2-81cf-261af0a6e56d",
+  "revision": 0,
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [
+        -720,
+        -80
+      ],
+      "size": [
+        320,
+        180
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core"
+      },
+      "widgets_values": [
+        "example.png"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [
+        -720,
+        200
+      ],
+      "size": [
+        320,
+        180
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core"
+      },
+      "widgets_values": [
+        "example.png"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "Flux2SDNQLoadPipeline",
+      "pos": [
+        -720,
+        -360
+      ],
+      "size": [
+        340,
+        320
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model_source",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_source"
+          },
+          "link": null,
+          "localized_name": "model_source"
+        },
+        {
+          "name": "device",
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null,
+          "localized_name": "device"
+        },
+        {
+          "name": "dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "dtype"
+          },
+          "link": null,
+          "localized_name": "dtype"
+        },
+        {
+          "name": "quantized_matmul",
+          "type": "COMBO",
+          "widget": {
+            "name": "quantized_matmul"
+          },
+          "link": null,
+          "localized_name": "quantized_matmul"
+        },
+        {
+          "name": "text_encoder_residency",
+          "type": "COMBO",
+          "widget": {
+            "name": "text_encoder_residency"
+          },
+          "link": null,
+          "localized_name": "text_encoder_residency"
+        },
+        {
+          "name": "edit_attention_chunking",
+          "type": "COMBO",
+          "widget": {
+            "name": "edit_attention_chunking"
+          },
+          "link": null,
+          "localized_name": "edit_attention_chunking"
+        },
+        {
+          "name": "edit_attention_query_chunk_size",
+          "type": "INT",
+          "widget": {
+            "name": "edit_attention_query_chunk_size"
+          },
+          "link": null,
+          "localized_name": "edit_attention_query_chunk_size"
+        },
+        {
+          "name": "local_files_only",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "local_files_only"
+          },
+          "link": null,
+          "localized_name": "local_files_only"
+        },
+        {
+          "name": "low_cpu_mem_usage",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "low_cpu_mem_usage"
+          },
+          "link": null,
+          "localized_name": "low_cpu_mem_usage"
+        },
+        {
+          "name": "model_source_custom",
+          "type": "STRING",
+          "widget": {
+            "name": "model_source_custom"
+          },
+          "link": null,
+          "localized_name": "model_source_custom",
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "pipeline",
+          "type": "FLUX2_SDNQ_PIPELINE",
+          "links": [
+            1
+          ],
+          "localized_name": "pipeline"
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui_flux2_sdnq",
+        "Node name for S&R": "Flux2SDNQLoadPipeline"
+      },
+      "widgets_values": [
+        "FLUX.2-klein-9B-SDNQ-4bit-dynamic-svd-r32",
+        "auto",
+        "auto",
+        "auto",
+        "auto",
+        "auto",
+        1024,
+        true,
+        true,
+        ""
+      ]
+    },
+    {
+      "id": 4,
+      "type": "Flux2SDNQImageEdit",
+      "pos": [
+        -220,
+        -80
+      ],
+      "size": [
+        380,
+        340
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "pipeline",
+          "type": "FLUX2_SDNQ_PIPELINE",
+          "link": 1,
+          "localized_name": "pipeline"
+        },
+        {
+          "name": "references.reference0",
+          "type": "IMAGE",
+          "link": 2,
+          "localized_name": "references.reference0"
+        },
+        {
+          "name": "references.reference1",
+          "type": "IMAGE",
+          "link": 3,
+          "localized_name": "references.reference1"
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": null,
+          "localized_name": "prompt"
+        },
+        {
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null,
+          "localized_name": "steps"
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null,
+          "localized_name": "seed"
+        },
+        {
+          "name": "num_images",
+          "type": "INT",
+          "widget": {
+            "name": "num_images"
+          },
+          "link": null,
+          "localized_name": "num_images"
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null,
+          "localized_name": "width"
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null,
+          "localized_name": "height"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            4
+          ],
+          "localized_name": "IMAGE"
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui_flux2_sdnq",
+        "Node name for S&R": "Flux2SDNQImageEdit"
+      },
+      "widgets_values": [
+        "Blend the same subject cues from both references into one coherent scene, preserve identity, cohesive composition, natural detail.",
+        4,
+        0,
+        "randomize",
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": 5,
+      "type": "PreviewImage",
+      "pos": [
+        220,
+        -40
+      ],
+      "size": [
+        320,
+        240
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 4
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core"
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      3,
+      0,
+      4,
+      0,
+      "FLUX2_SDNQ_PIPELINE"
+    ],
+    [
+      2,
+      1,
+      0,
+      4,
+      1,
+      "IMAGE"
+    ],
+    [
+      3,
+      2,
+      0,
+      4,
+      2,
+      "IMAGE"
+    ],
+    [
+      4,
+      4,
+      0,
+      5,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "frontendVersion": "1.38.6"
+  },
+  "version": 0.4
+}

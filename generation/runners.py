@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import torch
 from comfy.utils import ProgressBar
 
 from .attention import flux2_edit_attention_chunking
-from ..imaging.convert import comfy_to_pil, pil_to_comfy
+from ..imaging.convert import comfy_references_to_pil, pil_to_comfy
 from ..session.models import Flux2PipelineSession
 from ..session.prompts import prompt_kwargs_for_request
 from .seeds import images_from_result, make_generator, resolve_seed
@@ -65,7 +67,7 @@ def run_text_to_image(
 
 def run_reference_edit(
     session: Flux2PipelineSession,
-    image: torch.Tensor,
+    references: Mapping[str, torch.Tensor],
     prompt: str,
     steps: int,
     seed: int,
@@ -82,7 +84,7 @@ def run_reference_edit(
     )
     result = _pipeline_call_with_optional_edit_attention_chunking(
         session,
-        image=comfy_to_pil(image),
+        image=comfy_references_to_pil(references),
         num_inference_steps=steps,
         guidance_scale=1.0,
         num_images_per_prompt=num_images,

@@ -8,6 +8,8 @@ import nodes as comfy_nodes
 from ..generation.runners import run_reference_edit, run_text_to_image
 from .io_types import Flux2PipelineIO
 
+_MAX_EDIT_REFERENCES = 8
+
 
 def _node_id(node_cls) -> str | None:
     hidden = getattr(node_cls, "hidden", None)
@@ -103,17 +105,36 @@ class Flux2SDNQTextToImageNode(io.ComfyNode):
 class Flux2SDNQImageEditNode(io.ComfyNode):
     @classmethod
     def define_schema(cls) -> io.Schema:
+        reference_template = io.Autogrow.TemplatePrefix(
+            io.Image.Input(
+                "reference",
+                tooltip=(
+                    "Ordered FLUX.2 reference image. Add sockets as needed. "
+                    "Each socket can take a single image or a batch, and batches are flattened in order."
+                ),
+            ),
+            prefix="reference",
+            min=1,
+            max=_MAX_EDIT_REFERENCES,
+        )
         return io.Schema(
             node_id="Flux2SDNQImageEdit",
             display_name="FLUX.2 SDNQ Image Edit",
             search_aliases=["flux2", "klein", "sdnq", "image edit", "reference edit"],
             category="flux2/sdnq",
-            description="Edit with one or more FLUX.2 Klein reference images. A batched IMAGE input is treated as multiple references.",
+            description=(
+                "Edit with one or more ordered FLUX.2 Klein reference images. "
+                "Add reference sockets as needed. When width and height stay at 0, reference0 sets the default output size."
+            ),
             inputs=[
                 Flux2PipelineIO.Input("pipeline"),
-                io.Image.Input(
-                    "image",
-                    tooltip="Single reference image or a batch of reference images.",
+                io.Autogrow.Input(
+                    "references",
+                    template=reference_template,
+                    tooltip=(
+                        "Ordered FLUX.2 references. Connect only the sockets you need. "
+                        "reference0 anchors the default output size when width and height are 0."
+                    ),
                 ),
                 io.String.Input(
                     "prompt",
@@ -171,7 +192,7 @@ class Flux2SDNQImageEditNode(io.ComfyNode):
     def execute(
         cls,
         pipeline,
-        image,
+        references: io.Autogrow.Type,
         prompt: str,
         steps: int,
         seed: int,
@@ -182,7 +203,7 @@ class Flux2SDNQImageEditNode(io.ComfyNode):
         return io.NodeOutput(
             run_reference_edit(
                 session=pipeline,
-                image=image,
+                references=references,
                 prompt=prompt,
                 steps=steps,
                 seed=seed,

@@ -1,0 +1,301 @@
+{
+  "id": "ddfb4554-bd93-4d17-bba7-c59f79b978c2",
+  "revision": 0,
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [
+        -520,
+        40
+      ],
+      "size": [
+        320,
+        180
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core"
+      },
+      "widgets_values": [
+        "example.png"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Flux2SDNQLoadPipeline",
+      "pos": [
+        -520,
+        -280
+      ],
+      "size": [
+        340,
+        250
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model_source",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_source"
+          },
+          "link": null,
+          "localized_name": "model_source"
+        },
+        {
+          "name": "device",
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null,
+          "localized_name": "device"
+        },
+        {
+          "name": "dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "dtype"
+          },
+          "link": null,
+          "localized_name": "dtype"
+        },
+        {
+          "name": "quantized_matmul",
+          "type": "COMBO",
+          "widget": {
+            "name": "quantized_matmul"
+          },
+          "link": null,
+          "localized_name": "quantized_matmul"
+        },
+        {
+          "name": "local_files_only",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "local_files_only"
+          },
+          "link": null,
+          "localized_name": "local_files_only"
+        },
+        {
+          "name": "low_cpu_mem_usage",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "low_cpu_mem_usage"
+          },
+          "link": null,
+          "localized_name": "low_cpu_mem_usage"
+        },
+        {
+          "name": "model_source_custom",
+          "type": "STRING",
+          "widget": {
+            "name": "model_source_custom"
+          },
+          "link": null,
+          "localized_name": "model_source_custom",
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "pipeline",
+          "type": "FLUX2_SDNQ_PIPELINE",
+          "links": [
+            1
+          ],
+          "localized_name": "pipeline"
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui_flux2_sdnq",
+        "Node name for S&R": "Flux2SDNQLoadPipeline"
+      },
+      "widgets_values": [
+        "FLUX.2-klein-9B-SDNQ-4bit-dynamic-svd-r32",
+        "auto",
+        "auto",
+        "auto",
+        true,
+        true,
+        ""
+      ]
+    },
+    {
+      "id": 3,
+      "type": "Flux2SDNQImageEdit",
+      "pos": [
+        -20,
+        -40
+      ],
+      "size": [
+        340,
+        230
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "pipeline",
+          "type": "FLUX2_SDNQ_PIPELINE",
+          "link": 1,
+          "localized_name": "pipeline"
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 2,
+          "localized_name": "image"
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": null,
+          "localized_name": "prompt"
+        },
+        {
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null,
+          "localized_name": "steps"
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null,
+          "localized_name": "seed"
+        },
+        {
+          "name": "num_images",
+          "type": "INT",
+          "widget": {
+            "name": "num_images"
+          },
+          "link": null,
+          "localized_name": "num_images"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            3
+          ],
+          "localized_name": "IMAGE"
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui_flux2_sdnq",
+        "Node name for S&R": "Flux2SDNQImageEdit"
+      },
+      "widgets_values": [
+        "Same subject, now in a snowy alpine village at dusk, natural lighting, consistent identity, detailed environment.",
+        4,
+        0,
+        "randomize",
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "type": "PreviewImage",
+      "pos": [
+        320,
+        0
+      ],
+      "size": [
+        320,
+        240
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core"
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "FLUX2_SDNQ_PIPELINE"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      1,
+      "IMAGE"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "frontendVersion": "1.38.6"
+  },
+  "version": 0.4
+}

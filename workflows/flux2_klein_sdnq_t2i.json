@@ -1,0 +1,262 @@
+{
+  "id": "3b0a1144-eab1-4b03-84d4-b2d1cad9c2ee",
+  "revision": 0,
+  "last_node_id": 3,
+  "last_link_id": 2,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Flux2SDNQLoadPipeline",
+      "pos": [
+        -440,
+        -280
+      ],
+      "size": [
+        340,
+        250
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model_source",
+          "type": "COMBO",
+          "widget": {
+            "name": "model_source"
+          },
+          "link": null,
+          "localized_name": "model_source"
+        },
+        {
+          "name": "device",
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null,
+          "localized_name": "device"
+        },
+        {
+          "name": "dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "dtype"
+          },
+          "link": null,
+          "localized_name": "dtype"
+        },
+        {
+          "name": "quantized_matmul",
+          "type": "COMBO",
+          "widget": {
+            "name": "quantized_matmul"
+          },
+          "link": null,
+          "localized_name": "quantized_matmul"
+        },
+        {
+          "name": "local_files_only",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "local_files_only"
+          },
+          "link": null,
+          "localized_name": "local_files_only"
+        },
+        {
+          "name": "low_cpu_mem_usage",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "low_cpu_mem_usage"
+          },
+          "link": null,
+          "localized_name": "low_cpu_mem_usage"
+        },
+        {
+          "name": "model_source_custom",
+          "type": "STRING",
+          "widget": {
+            "name": "model_source_custom"
+          },
+          "link": null,
+          "localized_name": "model_source_custom",
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "pipeline",
+          "type": "FLUX2_SDNQ_PIPELINE",
+          "links": [
+            1
+          ],
+          "localized_name": "pipeline"
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui_flux2_sdnq",
+        "Node name for S&R": "Flux2SDNQLoadPipeline"
+      },
+      "widgets_values": [
+        "FLUX.2-klein-9B-SDNQ-4bit-dynamic-svd-r32",
+        "auto",
+        "auto",
+        "auto",
+        true,
+        true,
+        ""
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Flux2SDNQTextToImage",
+      "pos": [
+        -20,
+        -280
+      ],
+      "size": [
+        340,
+        260
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "pipeline",
+          "type": "FLUX2_SDNQ_PIPELINE",
+          "link": 1,
+          "localized_name": "pipeline"
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": null,
+          "localized_name": "prompt"
+        },
+        {
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null,
+          "localized_name": "steps"
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null,
+          "localized_name": "width"
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null,
+          "localized_name": "height"
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null,
+          "localized_name": "seed"
+        },
+        {
+          "name": "num_images",
+          "type": "INT",
+          "widget": {
+            "name": "num_images"
+          },
+          "link": null,
+          "localized_name": "num_images"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            2
+          ],
+          "localized_name": "IMAGE"
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui_flux2_sdnq",
+        "Node name for S&R": "Flux2SDNQTextToImage"
+      },
+      "widgets_values": [
+        "A paper lantern jellyfish floating above a city at dawn, cinematic atmosphere, soft volumetric light, delicate color detail.",
+        4,
+        1024,
+        1024,
+        0,
+        "randomize",
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "type": "PreviewImage",
+      "pos": [
+        340,
+        -260
+      ],
+      "size": [
+        320,
+        240
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 2
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core"
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "FLUX2_SDNQ_PIPELINE"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "frontendVersion": "1.38.6"
+  },
+  "version": 0.4
+}

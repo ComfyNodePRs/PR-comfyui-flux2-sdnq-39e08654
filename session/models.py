@@ -15,6 +15,13 @@ TEXT_ENCODER_RESIDENCY_OPTIONS = (
     "park_after_prompt",
 )
 
+EDIT_ATTENTION_CHUNKING_OPTIONS = (
+    "auto",
+    "disable",
+    "enable",
+)
+DEFAULT_EDIT_ATTENTION_QUERY_CHUNK_SIZE = 1024
+
 
 def resolve_text_encoder_residency(
     requested: str | None, device: torch.device
@@ -29,6 +36,30 @@ def resolve_text_encoder_residency(
     return residency
 
 
+def resolve_edit_attention_query_chunk_size(
+    requested_mode: str | None,
+    requested_size: int | None,
+    device: torch.device,
+) -> int:
+    mode = (requested_mode or "auto").strip().lower()
+    if mode not in EDIT_ATTENTION_CHUNKING_OPTIONS:
+        raise ValueError(f"Unsupported edit attention chunking mode: {requested_mode}")
+
+    size = int(requested_size or 0)
+    if size < 0:
+        raise ValueError("edit_attention_query_chunk_size must be >= 0")
+    if size == 0:
+        size = DEFAULT_EDIT_ATTENTION_QUERY_CHUNK_SIZE
+
+    if mode == "disable":
+        return 0
+    if mode == "enable":
+        return size
+    if device.type == "mps":
+        return size
+    return 0
+
+
 @dataclass
 class Flux2PipelineSession:
     pipeline: Any
@@ -38,6 +69,7 @@ class Flux2PipelineSession:
     quantized_matmul: bool
     is_distilled: bool
     text_encoder_residency: str = "keep_loaded"
+    edit_attention_query_chunk_size: int = 0
     parked_text_encoder: Any | None = None
     prompt_cache: PromptEmbeddingCache = field(default_factory=PromptEmbeddingCache)
 

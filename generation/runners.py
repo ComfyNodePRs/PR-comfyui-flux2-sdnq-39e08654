@@ -5,6 +5,7 @@ from __future__ import annotations
 import torch
 from comfy.utils import ProgressBar
 
+from .attention import flux2_edit_attention_chunking
 from ..imaging.convert import comfy_to_pil, pil_to_comfy
 from ..session.models import Flux2PipelineSession
 from ..session.prompts import prompt_kwargs_for_request
@@ -20,6 +21,14 @@ def _make_progress_callback(steps: int, node_id: str | None):
         return {}
 
     return _callback
+
+
+def _pipeline_call_with_optional_edit_attention_chunking(session: Flux2PipelineSession, **kwargs):
+    with flux2_edit_attention_chunking(
+        getattr(session.pipeline, "transformer", None),
+        session.edit_attention_query_chunk_size,
+    ):
+        return session.pipeline(**kwargs)
 
 
 def run_text_to_image(
@@ -71,7 +80,8 @@ def run_reference_edit(
         prompt=prompt,
         num_images=num_images,
     )
-    result = session.pipeline(
+    result = _pipeline_call_with_optional_edit_attention_chunking(
+        session,
         image=comfy_to_pil(image),
         num_inference_steps=steps,
         guidance_scale=1.0,

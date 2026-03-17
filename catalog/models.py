@@ -29,6 +29,16 @@ def _is_flux2_klein_model(model_root: str) -> bool:
     return index.get("_class_name") == _TARGET_CLASS
 
 
+def _read_transformer_config(model_root: str) -> dict[str, object] | None:
+    config_path = Path(model_root) / "transformer" / "config.json"
+    if not config_path.is_file():
+        return None
+    try:
+        return json.loads(config_path.read_text())
+    except Exception:
+        return None
+
+
 def _sort_key(name: str) -> tuple[int, int, str]:
     lower_name = name.lower()
     prefers_sdnq = 0 if "sdnq" in lower_name else 1
@@ -79,3 +89,29 @@ def resolve_model_source_selection(
     if selected and selected != MANUAL_ENTRY:
         return resolve_diffusers_path(selected)
     return ""
+
+
+def infer_flux2_klein_variant(model_source: str) -> str | None:
+    source = model_source.strip()
+    if not source:
+        return None
+
+    lower_source = source.lower()
+    if "klein-4b" in lower_source:
+        return "klein-4b"
+    if "klein-9b" in lower_source:
+        return "klein-9b"
+
+    config = _read_transformer_config(source)
+    if not config:
+        return None
+
+    num_layers = int(config.get("num_layers", 0) or 0)
+    num_single_layers = int(config.get("num_single_layers", 0) or 0)
+    joint_attention_dim = int(config.get("joint_attention_dim", 0) or 0)
+
+    if num_layers == 5 and num_single_layers == 20 and joint_attention_dim == 7680:
+        return "klein-4b"
+    if num_layers == 8 and num_single_layers == 24 and joint_attention_dim == 12288:
+        return "klein-9b"
+    return None

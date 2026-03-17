@@ -58,7 +58,7 @@
       ],
       "size": [
         340,
-        250
+        320
       ],
       "flags": {},
       "order": 1,
@@ -110,6 +110,24 @@
           "localized_name": "text_encoder_residency"
         },
         {
+          "name": "edit_attention_chunking",
+          "type": "COMBO",
+          "widget": {
+            "name": "edit_attention_chunking"
+          },
+          "link": null,
+          "localized_name": "edit_attention_chunking"
+        },
+        {
+          "name": "edit_attention_query_chunk_size",
+          "type": "INT",
+          "widget": {
+            "name": "edit_attention_query_chunk_size"
+          },
+          "link": null,
+          "localized_name": "edit_attention_query_chunk_size"
+        },
+        {
           "name": "local_files_only",
           "type": "BOOLEAN",
           "widget": {
@@ -158,6 +176,8 @@
         "auto",
         "auto",
         "auto",
+        "auto",
+        1024,
         true,
         true,
         ""
@@ -172,7 +192,7 @@
       ],
       "size": [
         340,
-        230
+        280
       ],
       "flags": {},
       "order": 2,
@@ -225,6 +245,24 @@
           },
           "link": null,
           "localized_name": "num_images"
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null,
+          "localized_name": "width"
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null,
+          "localized_name": "height"
         }
       ],
       "outputs": [
@@ -246,7 +284,9 @@
         4,
         0,
         "randomize",
-        1
+        1,
+        0,
+        0
       ]
     },
     {

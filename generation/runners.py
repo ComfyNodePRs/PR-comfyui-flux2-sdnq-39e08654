@@ -61,6 +61,8 @@ def run_reference_edit(
     steps: int,
     seed: int,
     num_images: int,
+    width: int | None = None,
+    height: int | None = None,
     node_id: str | None = None,
 ) -> torch.Tensor:
     generator = make_generator(session.device, resolve_seed(seed))
@@ -75,6 +77,8 @@ def run_reference_edit(
         guidance_scale=1.0,
         num_images_per_prompt=num_images,
         generator=generator,
+        width=width,
+        height=height,
         output_type="pil",
         return_dict=True,
         callback_on_step_end=_make_progress_callback(steps, node_id),

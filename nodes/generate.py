@@ -144,6 +144,24 @@ class Flux2SDNQImageEditNode(io.ComfyNode):
                     max=8,
                     tooltip="Number of images to generate for the prompt.",
                 ),
+                io.Int.Input(
+                    "width",
+                    default=0,
+                    min=0,
+                    max=comfy_nodes.MAX_RESOLUTION,
+                    step=16,
+                    advanced=True,
+                    tooltip="Optional output width override. Leave at 0 to match the reference-image size.",
+                ),
+                io.Int.Input(
+                    "height",
+                    default=0,
+                    min=0,
+                    max=comfy_nodes.MAX_RESOLUTION,
+                    step=16,
+                    advanced=True,
+                    tooltip="Optional output height override. Leave at 0 to match the reference-image size.",
+                ),
             ],
             outputs=[io.Image.Output()],
             hidden=[io.Hidden.unique_id],
@@ -158,6 +176,8 @@ class Flux2SDNQImageEditNode(io.ComfyNode):
         steps: int,
         seed: int,
         num_images: int,
+        width: int,
+        height: int,
     ) -> io.NodeOutput:
         return io.NodeOutput(
             run_reference_edit(
@@ -167,6 +187,8 @@ class Flux2SDNQImageEditNode(io.ComfyNode):
                 steps=steps,
                 seed=seed,
                 num_images=num_images,
+                width=width or None,
+                height=height or None,
                 node_id=_node_id(cls),
             )
         )

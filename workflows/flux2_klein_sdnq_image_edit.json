@@ -83,15 +83,6 @@
           "localized_name": "device"
         },
         {
-          "name": "pipeline_variant",
-          "type": "COMBO",
-          "widget": {
-            "name": "pipeline_variant"
-          },
-          "link": null,
-          "localized_name": "pipeline_variant"
-        },
-        {
           "name": "dtype",
           "type": "COMBO",
           "widget": {
@@ -163,6 +154,15 @@
           "link": null,
           "localized_name": "model_source_custom",
           "shape": 7
+        },
+        {
+          "name": "pipeline_variant",
+          "type": "COMBO",
+          "widget": {
+            "name": "pipeline_variant"
+          },
+          "link": null,
+          "localized_name": "pipeline_variant"
         }
       ],
       "outputs": [
@@ -186,11 +186,11 @@
         "auto",
         "auto",
         "auto",
-        "auto",
         1024,
         true,
         true,
-        ""
+        "",
+        "auto"
       ]
     },
     {

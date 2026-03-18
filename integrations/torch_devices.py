@@ -53,6 +53,20 @@ def resolve_device(device_override: str | None) -> torch.device:
     return device
 
 
+def is_rocm_device(device: torch.device) -> bool:
+    return device.type == "cuda" and bool(getattr(torch.version, "hip", None))
+
+
+def accelerator_total_memory(device: torch.device) -> int | None:
+    if device.type != "cuda" or not torch.cuda.is_available():
+        return None
+    index = device.index if device.index is not None else torch.cuda.current_device()
+    try:
+        return int(torch.cuda.get_device_properties(index).total_memory)
+    except Exception:
+        return None
+
+
 def resolve_dtype(dtype_override: str | None, device: torch.device) -> torch.dtype:
     dtype_text = (dtype_override or "auto").strip().lower()
     if dtype_text not in {"", "auto"}:

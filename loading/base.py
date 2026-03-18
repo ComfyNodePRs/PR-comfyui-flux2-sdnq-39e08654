@@ -5,8 +5,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from diffusers import Flux2KleinPipeline
-
 from ..catalog import MANUAL_ENTRY
 from ..catalog.models import (
     default_model_source,
@@ -18,16 +16,13 @@ from ..integrations.sdnq import (
     apply_sdnq_options_to_model,
     ensure_sdnq_registered,
     is_quantized_checkpoint,
-    resolve_quantized_matmul,
     sdnq_available,
 )
 from ..integrations.torch_devices import resolve_device_and_dtype
+from .policies import resolve_loader_policies
+from ..runtime import pipeline_class_for_runtime, resolve_runtime_spec
 from ..session.cache import clear_session_cache, get_cached_session, store_session
-from ..session.models import (
-    Flux2PipelineSession,
-    resolve_edit_attention_query_chunk_size,
-    resolve_text_encoder_residency,
-)
+from ..session.models import Flux2PipelineSession
 
 
 def _log_affine_summary(module_name: str, model) -> None:
@@ -42,24 +37,6 @@ def _log_affine_summary(module_name: str, model) -> None:
         f"storage={summary.get('storage_policy', 'unknown')}"
     )
 
-
-def _resolve_quantized_matmul_request(
-    quantized_matmul: str,
-    device_type: str,
-    model_variant: str | None,
-) -> tuple[bool, str]:
-    mode = quantized_matmul.strip().lower()
-    if mode == "enable":
-        return True, "explicit_enable"
-    if mode == "disable":
-        return False, "explicit_disable"
-    if device_type == "mps" and model_variant == "klein-4b":
-        return False, "auto_mps_klein_4b_disable"
-    if device_type in {"cuda", "mps"}:
-        return True, "auto_accelerator_enable"
-    return False, "auto_cpu_disable"
-
-
 def load_flux2_pipeline(
     model_source: str,
     device: str,
@@ -68,6 +45,7 @@ def load_flux2_pipeline(
     local_files_only: bool,
     low_cpu_mem_usage: bool,
     model_source_custom: str | None = None,
+    pipeline_variant: str = "auto",
     text_encoder_residency: str = "auto",
     edit_attention_chunking: str = "auto",
     edit_attention_query_chunk_size: int = 1024,
@@ -82,30 +60,25 @@ def load_flux2_pipeline(
 
     device_ctx = resolve_device_and_dtype(device, dtype)
     model_variant = infer_flux2_klein_variant(selected_source)
-    resolved_text_encoder_residency = resolve_text_encoder_residency(
-        text_encoder_residency,
-        device_ctx.device,
+    runtime_spec = resolve_runtime_spec(selected_source, pipeline_variant)
+    policies = resolve_loader_policies(
+        quantized_matmul=quantized_matmul,
+        text_encoder_residency=text_encoder_residency,
+        edit_attention_chunking=edit_attention_chunking,
+        edit_attention_query_chunk_size=edit_attention_query_chunk_size,
+        device=device_ctx.device,
+        model_variant=model_variant,
+        runtime_spec=runtime_spec,
     )
-    resolved_edit_attention_query_chunk_size = resolve_edit_attention_query_chunk_size(
-        edit_attention_chunking,
-        edit_attention_query_chunk_size,
-        device_ctx.device,
-    )
-
-    requested_qmm, requested_qmm_reason = _resolve_quantized_matmul_request(
-        quantized_matmul,
-        device_ctx.device_type,
-        model_variant,
-    )
-    use_qmm, qmm_reason = resolve_quantized_matmul(requested_qmm, device_ctx.device)
 
     cache_key = (
         selected_source,
+        runtime_spec.kind_name,
         device_ctx.device_type,
         device_ctx.dtype,
-        use_qmm,
-        resolved_text_encoder_residency,
-        resolved_edit_attention_query_chunk_size,
+        policies.quantized_matmul,
+        policies.text_encoder_residency,
+        policies.edit_attention_query_chunk_size,
         local_files_only,
         low_cpu_mem_usage,
     )
@@ -127,15 +100,19 @@ def load_flux2_pipeline(
         ensure_sdnq_registered()
 
     log_info(
-        f"Loading model={selected_source} device={device_ctx.device_type} "
-        f"dtype={device_ctx.dtype_name} quantized_matmul={use_qmm} "
-        f"quantized_matmul_policy={requested_qmm_reason} "
-        f"quantized_matmul_reason={qmm_reason} "
-        f"text_encoder_residency={resolved_text_encoder_residency} "
-        f"edit_attention_query_chunk_size={resolved_edit_attention_query_chunk_size}"
+        f"Loading model={selected_source} runtime={runtime_spec.kind_name} "
+        f"runtime_reason={runtime_spec.resolution_reason} "
+        f"device={device_ctx.device_type} "
+        f"dtype={device_ctx.dtype_name} quantized_matmul={policies.quantized_matmul} "
+        f"quantized_matmul_policy={policies.quantized_matmul_policy_reason} "
+        f"quantized_matmul_reason={policies.quantized_matmul_reason} "
+        f"text_encoder_residency={policies.text_encoder_residency} "
+        f"edit_attention_query_chunk_size={policies.edit_attention_query_chunk_size} "
+        f"edit_attention_chunking_reason={policies.edit_attention_chunking_reason}"
     )
 
-    pipeline = Flux2KleinPipeline.from_pretrained(
+    pipeline_class = pipeline_class_for_runtime(runtime_spec)
+    pipeline = pipeline_class.from_pretrained(
         selected_source,
         torch_dtype=device_ctx.dtype,
         local_files_only=local_files_only,
@@ -143,33 +120,34 @@ def load_flux2_pipeline(
     )
     pipeline = pipeline.to(device_ctx.device)
 
-    if sdnq_available() and (is_quantized or use_qmm):
+    if sdnq_available() and (is_quantized or policies.quantized_matmul):
         if getattr(pipeline, "transformer", None) is not None:
             pipeline.transformer = apply_sdnq_options_to_model(
                 pipeline.transformer,
                 dtype=device_ctx.dtype,
-                use_quantized_matmul=use_qmm,
+                use_quantized_matmul=policies.quantized_matmul,
             )
             _log_affine_summary("transformer", pipeline.transformer)
         if getattr(pipeline, "text_encoder", None) is not None:
             pipeline.text_encoder = apply_sdnq_options_to_model(
                 pipeline.text_encoder,
                 dtype=device_ctx.dtype,
-                use_quantized_matmul=use_qmm,
+                use_quantized_matmul=policies.quantized_matmul,
             )
             _log_affine_summary("text_encoder", pipeline.text_encoder)
-    elif requested_qmm and not use_qmm:
-        log_info(f"Quantized matmul disabled: {qmm_reason}")
+    elif policies.quantized_matmul_requested and not policies.quantized_matmul:
+        log_info(f"Quantized matmul disabled: {policies.quantized_matmul_reason}")
 
     session = Flux2PipelineSession(
         pipeline=pipeline,
         device=device_ctx.device,
         dtype=device_ctx.dtype,
         model_source=selected_source,
-        quantized_matmul=use_qmm,
+        runtime=runtime_spec,
+        quantized_matmul=policies.quantized_matmul,
         is_distilled=bool(getattr(pipeline.config, "is_distilled", False)),
-        text_encoder_residency=resolved_text_encoder_residency,
-        edit_attention_query_chunk_size=resolved_edit_attention_query_chunk_size,
+        text_encoder_residency=policies.text_encoder_residency,
+        edit_attention_query_chunk_size=policies.edit_attention_query_chunk_size,
     )
     store_session(cache_key, session)
     return session

@@ -6,11 +6,12 @@ from comfy_api.latest import io
 
 from ..catalog.models import default_model_source, list_flux2_klein_models
 from ..loading.base import load_flux2_pipeline
-from ..session.models import (
+from ..loading.policies import (
     DEFAULT_EDIT_ATTENTION_QUERY_CHUNK_SIZE,
     EDIT_ATTENTION_CHUNKING_OPTIONS,
     TEXT_ENCODER_RESIDENCY_OPTIONS,
 )
+from ..runtime import PIPELINE_VARIANT_OPTIONS
 from .io_types import Flux2PipelineIO
 
 
@@ -39,6 +40,13 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
                     tooltip="Execution device. Auto prefers MPS, then CUDA, then CPU.",
                 ),
                 io.Combo.Input(
+                    "pipeline_variant",
+                    options=list(PIPELINE_VARIANT_OPTIONS),
+                    default="auto",
+                    advanced=True,
+                    tooltip="Resolve the runtime as the plain Klein pipeline or the KV-cache Klein pipeline. Auto uses model-source heuristics.",
+                ),
+                io.Combo.Input(
                     "dtype",
                     options=["auto", "bf16", "fp16", "fp32"],
                     default="auto",
@@ -57,14 +65,14 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
                     options=list(TEXT_ENCODER_RESIDENCY_OPTIONS),
                     default="auto",
                     advanced=True,
-                    tooltip="Keep the text encoder loaded or park it after prompt encoding to reduce accelerator memory.",
+                    tooltip="Keep loaded, or park after prompt. Auto parks on MPS and <=24 GiB CUDA/ROCm.",
                 ),
                 io.Combo.Input(
                     "edit_attention_chunking",
                     options=list(EDIT_ATTENTION_CHUNKING_OPTIONS),
                     default="auto",
                     advanced=True,
-                    tooltip="Use exact query-chunked attention for edit inference to reduce accelerator memory on large reference edits.",
+                    tooltip="Chunk plain Klein edit attention. KV suppresses this.",
                 ),
                 io.Int.Input(
                     "edit_attention_query_chunk_size",
@@ -73,7 +81,7 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
                     max=8192,
                     step=64,
                     advanced=True,
-                    tooltip="Query chunk size for edit attention when chunking is enabled. Larger values are faster; smaller values use less memory. A value of 0 falls back to the default size.",
+                    tooltip="Chunk size for plain Klein edit attention.",
                 ),
                 io.Boolean.Input(
                     "local_files_only",
@@ -102,6 +110,7 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
         cls,
         model_source: str,
         device: str,
+        pipeline_variant: str,
         dtype: str,
         quantized_matmul: str,
         text_encoder_residency: str,
@@ -114,6 +123,7 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
         session = load_flux2_pipeline(
             model_source=model_source,
             device=device,
+            pipeline_variant=pipeline_variant,
             dtype=dtype,
             quantized_matmul=quantized_matmul,
             text_encoder_residency=text_encoder_residency,

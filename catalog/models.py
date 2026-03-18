@@ -9,34 +9,63 @@ from pathlib import Path
 from ..integrations.comfy_paths import get_folder_paths
 from . import MANUAL_ENTRY
 
-_TARGET_CLASS = "Flux2KleinPipeline"
+_TARGET_CLASSES = {
+    "Flux2KleinPipeline",
+    "Flux2KleinKVPipeline",
+}
+_TARGET_TRANSFORMER_CLASS = "Flux2Transformer2DModel"
 
 
-def _read_model_index(model_root: str) -> dict[str, object] | None:
+def read_model_index(model_root: str) -> dict[str, object] | None:
     model_index = Path(model_root) / "model_index.json"
     if not model_index.is_file():
         return None
     try:
-        return json.loads(model_index.read_text())
+        return json.loads(model_index.read_text(encoding="utf-8"))
     except Exception:
         return None
 
 
-def _is_flux2_klein_model(model_root: str) -> bool:
-    index = _read_model_index(model_root)
-    if index is None:
-        return False
-    return index.get("_class_name") == _TARGET_CLASS
-
-
-def _read_transformer_config(model_root: str) -> dict[str, object] | None:
+def read_transformer_config(model_root: str) -> dict[str, object] | None:
     config_path = Path(model_root) / "transformer" / "config.json"
     if not config_path.is_file():
         return None
     try:
-        return json.loads(config_path.read_text())
+        return json.loads(config_path.read_text(encoding="utf-8"))
     except Exception:
         return None
+
+
+def read_readme_text(model_root: str) -> str | None:
+    readme_path = Path(model_root) / "README.md"
+    if not readme_path.is_file():
+        return None
+    try:
+        return readme_path.read_text(encoding="utf-8")
+    except Exception:
+        return None
+
+
+def _index_looks_like_flux2_klein(index: dict[str, object]) -> bool:
+    if index.get("_class_name") in _TARGET_CLASSES:
+        return True
+    transformer = index.get("transformer")
+    if (
+        isinstance(transformer, list)
+        and len(transformer) >= 2
+        and transformer[1] == _TARGET_TRANSFORMER_CLASS
+    ):
+        return True
+    return False
+
+
+def is_flux2_klein_checkpoint(model_root: str) -> bool:
+    if infer_flux2_klein_variant(model_root) is not None:
+        return True
+    index = read_model_index(model_root)
+    if index is None:
+        return False
+    return _index_looks_like_flux2_klein(index)
 
 
 def _sort_key(name: str) -> tuple[int, int, str]:
@@ -55,7 +84,7 @@ def list_flux2_klein_models() -> list[str]:
         for root, _dirs, files in os.walk(root_path, followlinks=True):
             if "model_index.json" not in files:
                 continue
-            if not _is_flux2_klein_model(root):
+            if not is_flux2_klein_checkpoint(root):
                 continue
             discovered.append(os.path.relpath(root, start=root_path))
     if not discovered:
@@ -102,7 +131,7 @@ def infer_flux2_klein_variant(model_source: str) -> str | None:
     if "klein-9b" in lower_source:
         return "klein-9b"
 
-    config = _read_transformer_config(source)
+    config = read_transformer_config(source)
     if not config:
         return None
 

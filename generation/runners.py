@@ -25,10 +25,48 @@ def _make_progress_callback(steps: int, node_id: str | None):
     return _callback
 
 
-def _pipeline_call_with_optional_edit_attention_chunking(session: Flux2PipelineSession, **kwargs):
+def _build_pipeline_call_kwargs(
+    session: Flux2PipelineSession,
+    *,
+    steps: int,
+    num_images: int,
+    generator,
+    prompt_kwargs: dict,
+    node_id: str | None,
+    width: int | None = None,
+    height: int | None = None,
+    image=None,
+) -> dict:
+    kwargs = {
+        "num_inference_steps": steps,
+        "num_images_per_prompt": num_images,
+        "generator": generator,
+        "output_type": "pil",
+        "return_dict": True,
+        "callback_on_step_end": _make_progress_callback(steps, node_id),
+        "callback_on_step_end_tensor_inputs": [],
+        **prompt_kwargs,
+    }
+    if width is not None:
+        kwargs["width"] = width
+    if height is not None:
+        kwargs["height"] = height
+    if image is not None:
+        kwargs["image"] = image
+    if session.accepts_guidance_scale:
+        kwargs["guidance_scale"] = 1.0
+    return kwargs
+
+
+def _pipeline_call_with_optional_edit_attention_chunking(
+    session: Flux2PipelineSession, **kwargs
+):
+    query_chunk_size = 0
+    if session.supports_edit_attention_chunking:
+        query_chunk_size = session.edit_attention_query_chunk_size
     with flux2_edit_attention_chunking(
         getattr(session.pipeline, "transformer", None),
-        session.edit_attention_query_chunk_size,
+        query_chunk_size,
     ):
         return session.pipeline(**kwargs)
 
@@ -50,17 +88,16 @@ def run_text_to_image(
         num_images=num_images,
     )
     result = session.pipeline(
-        num_inference_steps=steps,
-        width=width,
-        height=height,
-        guidance_scale=1.0,
-        num_images_per_prompt=num_images,
-        generator=generator,
-        output_type="pil",
-        return_dict=True,
-        callback_on_step_end=_make_progress_callback(steps, node_id),
-        callback_on_step_end_tensor_inputs=[],
-        **prompt_kwargs,
+        **_build_pipeline_call_kwargs(
+            session,
+            steps=steps,
+            width=width,
+            height=height,
+            num_images=num_images,
+            generator=generator,
+            prompt_kwargs=prompt_kwargs,
+            node_id=node_id,
+        )
     )
     return pil_to_comfy(images_from_result(result))
 
@@ -84,17 +121,16 @@ def run_reference_edit(
     )
     result = _pipeline_call_with_optional_edit_attention_chunking(
         session,
-        image=comfy_references_to_pil(references),
-        num_inference_steps=steps,
-        guidance_scale=1.0,
-        num_images_per_prompt=num_images,
-        generator=generator,
-        width=width,
-        height=height,
-        output_type="pil",
-        return_dict=True,
-        callback_on_step_end=_make_progress_callback(steps, node_id),
-        callback_on_step_end_tensor_inputs=[],
-        **prompt_kwargs,
+        **_build_pipeline_call_kwargs(
+            session,
+            steps=steps,
+            width=width,
+            height=height,
+            image=comfy_references_to_pil(references),
+            num_images=num_images,
+            generator=generator,
+            prompt_kwargs=prompt_kwargs,
+            node_id=node_id,
+        ),
     )
     return pil_to_comfy(images_from_result(result))

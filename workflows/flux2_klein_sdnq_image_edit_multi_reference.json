@@ -128,6 +128,15 @@
           "localized_name": "device"
         },
         {
+          "name": "pipeline_variant",
+          "type": "COMBO",
+          "widget": {
+            "name": "pipeline_variant"
+          },
+          "link": null,
+          "localized_name": "pipeline_variant"
+        },
+        {
           "name": "dtype",
           "type": "COMBO",
           "widget": {
@@ -217,6 +226,7 @@
       },
       "widgets_values": [
         "FLUX.2-klein-9B-SDNQ-4bit-dynamic-svd-r32",
+        "auto",
         "auto",
         "auto",
         "auto",
@@ -336,8 +346,8 @@
         0,
         "randomize",
         1,
-        0,
-        0
+        512,
+        512
       ]
     },
     {

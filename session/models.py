@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import torch
 
 from ..runtime import Flux2RuntimeSpec
 from .prompt_cache import PromptEmbeddingCache
+
+
+@dataclass(frozen=True)
+class LoRARequest:
+    path: str
+    strength: float
+
+
+@dataclass
+class Flux2LoRARuntimeState:
+    loaded_adapters_by_path: dict[str, str] = field(default_factory=dict)
+    active_signature: tuple[tuple[str, float], ...] = ()
 
 
 @dataclass
@@ -24,6 +36,8 @@ class Flux2PipelineSession:
     edit_attention_query_chunk_size: int = 0
     parked_text_encoder: Any | None = None
     prompt_cache: PromptEmbeddingCache = field(default_factory=PromptEmbeddingCache)
+    desired_loras: dict[str, LoRARequest] = field(default_factory=dict)
+    lora_runtime: Flux2LoRARuntimeState = field(default_factory=Flux2LoRARuntimeState)
 
     @property
     def parks_text_encoder(self) -> bool:
@@ -50,3 +64,10 @@ class Flux2PipelineSession:
     @property
     def uses_kv_cache(self) -> bool:
         return self.runtime.uses_kv_cache
+
+
+def clone_with_desired_loras(
+    session: Flux2PipelineSession,
+    desired_loras: dict[str, LoRARequest],
+) -> Flux2PipelineSession:
+    return replace(session, desired_loras=desired_loras)

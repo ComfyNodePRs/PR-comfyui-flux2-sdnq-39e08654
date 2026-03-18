@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from comfy_api.latest import io
-import nodes as comfy_nodes
 
 from ..generation.runners import run_reference_edit, run_text_to_image
 from .io_types import Flux2PipelineIO
 
 _MAX_EDIT_REFERENCES = 8
+_MAX_RESOLUTION = 16384
 
 
 def _node_id(node_cls) -> str | None:
@@ -45,7 +45,7 @@ class Flux2SDNQTextToImageNode(io.ComfyNode):
                     "width",
                     default=1024,
                     min=64,
-                    max=comfy_nodes.MAX_RESOLUTION,
+                    max=_MAX_RESOLUTION,
                     step=16,
                     tooltip="Output width in pixels.",
                 ),
@@ -53,7 +53,7 @@ class Flux2SDNQTextToImageNode(io.ComfyNode):
                     "height",
                     default=1024,
                     min=64,
-                    max=comfy_nodes.MAX_RESOLUTION,
+                    max=_MAX_RESOLUTION,
                     step=16,
                     tooltip="Output height in pixels.",
                 ),
@@ -169,7 +169,7 @@ class Flux2SDNQImageEditNode(io.ComfyNode):
                     "width",
                     default=0,
                     min=0,
-                    max=comfy_nodes.MAX_RESOLUTION,
+                    max=_MAX_RESOLUTION,
                     step=16,
                     advanced=True,
                     tooltip="Optional output width override. Leave at 0 to match the reference-image size.",
@@ -178,7 +178,7 @@ class Flux2SDNQImageEditNode(io.ComfyNode):
                     "height",
                     default=0,
                     min=0,
-                    max=comfy_nodes.MAX_RESOLUTION,
+                    max=_MAX_RESOLUTION,
                     step=16,
                     advanced=True,
                     tooltip="Optional output height override. Leave at 0 to match the reference-image size.",

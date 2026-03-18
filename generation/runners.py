@@ -9,6 +9,7 @@ from comfy.utils import ProgressBar
 
 from .attention import flux2_edit_attention_chunking
 from ..imaging.convert import comfy_references_to_pil, pil_to_comfy
+from ..session.lora import sync_pipeline_loras
 from ..session.models import Flux2PipelineSession
 from ..session.prompts import prompt_kwargs_for_request
 from .seeds import images_from_result, make_generator, resolve_seed
@@ -81,6 +82,7 @@ def run_text_to_image(
     num_images: int,
     node_id: str | None = None,
 ) -> torch.Tensor:
+    sync_pipeline_loras(session)
     generator = make_generator(session.device, resolve_seed(seed))
     prompt_kwargs = prompt_kwargs_for_request(
         session,
@@ -113,6 +115,7 @@ def run_reference_edit(
     height: int | None = None,
     node_id: str | None = None,
 ) -> torch.Tensor:
+    sync_pipeline_loras(session)
     generator = make_generator(session.device, resolve_seed(seed))
     prompt_kwargs = prompt_kwargs_for_request(
         session,

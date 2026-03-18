@@ -40,13 +40,6 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
                     tooltip="Execution device. Auto prefers MPS, then CUDA, then CPU.",
                 ),
                 io.Combo.Input(
-                    "pipeline_variant",
-                    options=list(PIPELINE_VARIANT_OPTIONS),
-                    default="auto",
-                    advanced=True,
-                    tooltip="Resolve the runtime as the plain Klein pipeline or the KV-cache Klein pipeline. Auto uses model-source heuristics.",
-                ),
-                io.Combo.Input(
                     "dtype",
                     options=["auto", "bf16", "fp16", "fp32"],
                     default="auto",
@@ -101,6 +94,13 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
                     advanced=True,
                     tooltip="Optional local path or Hugging Face model id that overrides the combo selection.",
                 ),
+                io.Combo.Input(
+                    "pipeline_variant",
+                    options=list(PIPELINE_VARIANT_OPTIONS),
+                    default="auto",
+                    advanced=True,
+                    tooltip="Resolve the runtime as the plain Klein pipeline or the KV-cache Klein pipeline. Auto uses model-source heuristics.",
+                ),
             ],
             outputs=[Flux2PipelineIO.Output(display_name="pipeline")],
         )
@@ -110,7 +110,6 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
         cls,
         model_source: str,
         device: str,
-        pipeline_variant: str,
         dtype: str,
         quantized_matmul: str,
         text_encoder_residency: str,
@@ -119,6 +118,7 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
         local_files_only: bool,
         low_cpu_mem_usage: bool,
         model_source_custom: str = "",
+        pipeline_variant: str = "auto",
     ) -> io.NodeOutput:
         session = load_flux2_pipeline(
             model_source=model_source,

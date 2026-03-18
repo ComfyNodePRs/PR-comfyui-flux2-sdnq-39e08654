@@ -2,6 +2,11 @@
 
 ComfyUI extension for FLUX.2 Klein with SDNQ quantization.
 
+## Dependencies
+
+- ComfyUI
+- `diffusers` / `sdnq` / `peft` (required)
+
 ## Models
 
 Place models where ComfyUI already expects them:

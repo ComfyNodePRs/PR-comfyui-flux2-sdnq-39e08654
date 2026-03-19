@@ -13,7 +13,7 @@ from .decode_residency import (
     decode_latents_to_pil,
     latents_from_result,
     make_decode_plan,
-    restore_transformer_for_generation,
+    restore_generation_models,
 )
 from ..imaging.convert import comfy_references_to_pil, pil_to_comfy
 from ..session.lora import sync_pipeline_loras
@@ -104,7 +104,7 @@ def _run_generation_request(
     height: int | None = None,
     image=None,
 ) -> torch.Tensor:
-    restore_transformer_for_generation(session)
+    restore_generation_models(session)
     sync_pipeline_loras(session)
     generator = make_generator(session.device, resolve_seed(seed))
     prompt_kwargs = prompt_kwargs_for_request(

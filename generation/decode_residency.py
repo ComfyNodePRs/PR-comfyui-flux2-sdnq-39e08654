@@ -27,15 +27,17 @@ class DecodePlan:
     total_memory_bytes: int | None = None
 
 
-def restore_transformer_for_generation(session: Flux2PipelineSession) -> None:
-    transformer = getattr(session.pipeline, "transformer", None)
-    if transformer is None:
-        return
-    module_device = _module_device(transformer)
-    if module_device == session.device:
-        return
-    session.pipeline.transformer = transformer.to(device=session.device)
-    log_info(f"decode_residency=restore_transformer device={session.device.type}")
+def restore_generation_models(session: Flux2PipelineSession) -> None:
+    restored_modules: list[str] = []
+    if _restore_pipeline_module(session, "transformer"):
+        restored_modules.append("transformer")
+    if _restore_pipeline_module(session, "vae"):
+        restored_modules.append("vae")
+    if restored_modules:
+        joined = ",".join(restored_modules)
+        log_info(
+            f"decode_residency=restore_modules device={session.device.type} modules={joined}"
+        )
 
 
 def make_decode_plan(
@@ -169,6 +171,19 @@ def _module_device(module) -> torch.device | None:
         return None
     except Exception:
         return None
+
+
+def _restore_pipeline_module(
+    session: Flux2PipelineSession,
+    module_name: str,
+) -> bool:
+    module = getattr(session.pipeline, module_name, None)
+    if module is None:
+        return False
+    if _module_device(module) == session.device:
+        return False
+    setattr(session.pipeline, module_name, module.to(device=session.device))
+    return True
 
 
 def _estimate_decode_bytes(width: int, height: int) -> int:

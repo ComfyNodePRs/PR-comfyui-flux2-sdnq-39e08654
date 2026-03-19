@@ -28,6 +28,15 @@ class Flux2LoRARuntimeState:
 
 
 @dataclass
+class Flux2PipelineSharedState:
+    """Mutable runtime state that must survive shallow session clones."""
+
+    parked_text_encoder: Any | None = None
+    prompt_cache: PromptEmbeddingCache = field(default_factory=PromptEmbeddingCache)
+    lora_runtime: Flux2LoRARuntimeState = field(default_factory=Flux2LoRARuntimeState)
+
+
+@dataclass
 class Flux2PipelineSession:
     pipeline: Any
     device: torch.device
@@ -38,14 +47,31 @@ class Flux2PipelineSession:
     is_distilled: bool
     text_encoder_residency: str = "keep_loaded"
     edit_attention_query_chunk_size: int = 0
-    parked_text_encoder: Any | None = None
-    prompt_cache: PromptEmbeddingCache = field(default_factory=PromptEmbeddingCache)
     desired_loras: dict[str, LoRARequest] = field(default_factory=dict)
-    lora_runtime: Flux2LoRARuntimeState = field(default_factory=Flux2LoRARuntimeState)
+    shared_state: Flux2PipelineSharedState = field(
+        default_factory=Flux2PipelineSharedState,
+        repr=False,
+    )
 
     @property
     def parks_text_encoder(self) -> bool:
         return self.text_encoder_residency == "park_after_prompt"
+
+    @property
+    def parked_text_encoder(self) -> Any | None:
+        return self.shared_state.parked_text_encoder
+
+    @parked_text_encoder.setter
+    def parked_text_encoder(self, value: Any | None) -> None:
+        self.shared_state.parked_text_encoder = value
+
+    @property
+    def prompt_cache(self) -> PromptEmbeddingCache:
+        return self.shared_state.prompt_cache
+
+    @property
+    def lora_runtime(self) -> Flux2LoRARuntimeState:
+        return self.shared_state.lora_runtime
 
     @property
     def text_encoder_is_parked(self) -> bool:
@@ -74,4 +100,8 @@ def clone_with_desired_loras(
     session: Flux2PipelineSession,
     desired_loras: dict[str, LoRARequest],
 ) -> Flux2PipelineSession:
-    return replace(session, desired_loras=desired_loras)
+    return replace(
+        session,
+        desired_loras=desired_loras,
+        shared_state=session.shared_state,
+    )

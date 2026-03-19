@@ -8,11 +8,18 @@ import torch
 from comfy.utils import ProgressBar
 
 from .attention import flux2_edit_attention_chunking
+from .decode_residency import (
+    apply_decode_plan,
+    decode_latents_to_pil,
+    latents_from_result,
+    make_decode_plan,
+    restore_transformer_for_generation,
+)
 from ..imaging.convert import comfy_references_to_pil, pil_to_comfy
 from ..session.lora import sync_pipeline_loras
 from ..session.models import Flux2PipelineSession
 from ..session.prompts import prompt_kwargs_for_request
-from .seeds import images_from_result, make_generator, resolve_seed
+from .seeds import make_generator, resolve_seed
 
 
 def _make_progress_callback(steps: int, node_id: str | None):
@@ -42,7 +49,7 @@ def _build_pipeline_call_kwargs(
         "num_inference_steps": steps,
         "num_images_per_prompt": num_images,
         "generator": generator,
-        "output_type": "pil",
+        "output_type": "latent",
         "return_dict": True,
         "callback_on_step_end": _make_progress_callback(steps, node_id),
         "callback_on_step_end_tensor_inputs": [],
@@ -72,6 +79,60 @@ def _pipeline_call_with_optional_edit_attention_chunking(
         return session.pipeline(**kwargs)
 
 
+def _decode_result_to_comfy(
+    session: Flux2PipelineSession,
+    result,
+) -> torch.Tensor:
+    latents = latents_from_result(result)
+    decode_plan = make_decode_plan(
+        session,
+        latents=latents,
+    )
+    apply_decode_plan(session, decode_plan)
+    return pil_to_comfy(decode_latents_to_pil(session, latents))
+
+
+def _run_generation_request(
+    session: Flux2PipelineSession,
+    *,
+    prompt: str,
+    steps: int,
+    seed: int,
+    num_images: int,
+    node_id: str | None,
+    width: int | None = None,
+    height: int | None = None,
+    image=None,
+) -> torch.Tensor:
+    restore_transformer_for_generation(session)
+    sync_pipeline_loras(session)
+    generator = make_generator(session.device, resolve_seed(seed))
+    prompt_kwargs = prompt_kwargs_for_request(
+        session,
+        prompt=prompt,
+        num_images=num_images,
+    )
+    pipeline_kwargs = _build_pipeline_call_kwargs(
+        session,
+        steps=steps,
+        width=width,
+        height=height,
+        image=image,
+        num_images=num_images,
+        generator=generator,
+        prompt_kwargs=prompt_kwargs,
+        node_id=node_id,
+    )
+    if image is None:
+        result = session.pipeline(**pipeline_kwargs)
+    else:
+        result = _pipeline_call_with_optional_edit_attention_chunking(
+            session,
+            **pipeline_kwargs,
+        )
+    return _decode_result_to_comfy(session, result)
+
+
 def run_text_to_image(
     session: Flux2PipelineSession,
     prompt: str,
@@ -82,26 +143,16 @@ def run_text_to_image(
     num_images: int,
     node_id: str | None = None,
 ) -> torch.Tensor:
-    sync_pipeline_loras(session)
-    generator = make_generator(session.device, resolve_seed(seed))
-    prompt_kwargs = prompt_kwargs_for_request(
+    return _run_generation_request(
         session,
         prompt=prompt,
+        steps=steps,
+        seed=seed,
         num_images=num_images,
+        width=width,
+        height=height,
+        node_id=node_id,
     )
-    result = session.pipeline(
-        **_build_pipeline_call_kwargs(
-            session,
-            steps=steps,
-            width=width,
-            height=height,
-            num_images=num_images,
-            generator=generator,
-            prompt_kwargs=prompt_kwargs,
-            node_id=node_id,
-        )
-    )
-    return pil_to_comfy(images_from_result(result))
 
 
 def run_reference_edit(
@@ -115,25 +166,14 @@ def run_reference_edit(
     height: int | None = None,
     node_id: str | None = None,
 ) -> torch.Tensor:
-    sync_pipeline_loras(session)
-    generator = make_generator(session.device, resolve_seed(seed))
-    prompt_kwargs = prompt_kwargs_for_request(
+    return _run_generation_request(
         session,
+        image=comfy_references_to_pil(references),
         prompt=prompt,
+        steps=steps,
+        seed=seed,
         num_images=num_images,
+        width=width,
+        height=height,
+        node_id=node_id,
     )
-    result = _pipeline_call_with_optional_edit_attention_chunking(
-        session,
-        **_build_pipeline_call_kwargs(
-            session,
-            steps=steps,
-            width=width,
-            height=height,
-            image=comfy_references_to_pil(references),
-            num_images=num_images,
-            generator=generator,
-            prompt_kwargs=prompt_kwargs,
-            node_id=node_id,
-        ),
-    )
-    return pil_to_comfy(images_from_result(result))

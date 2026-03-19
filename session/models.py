@@ -46,6 +46,7 @@ class Flux2PipelineSession:
     quantized_matmul: bool
     is_distilled: bool
     text_encoder_residency: str = "keep_loaded"
+    decode_residency: str = "auto"
     edit_attention_query_chunk_size: int = 0
     desired_loras: dict[str, LoRARequest] = field(default_factory=dict)
     shared_state: Flux2PipelineSharedState = field(

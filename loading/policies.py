@@ -15,6 +15,11 @@ TEXT_ENCODER_RESIDENCY_OPTIONS = (
     "keep_loaded",
     "park_after_prompt",
 )
+DECODE_RESIDENCY_OPTIONS = (
+    "auto",
+    "keep_loaded",
+    "offload_transformer",
+)
 
 EDIT_ATTENTION_CHUNKING_OPTIONS = (
     "auto",
@@ -28,6 +33,7 @@ AUTO_PARK_VRAM_THRESHOLD_BYTES = 24 * 1024**3
 @dataclass(frozen=True)
 class LoaderPolicyResolution:
     text_encoder_residency: str
+    decode_residency: str
     edit_attention_query_chunk_size: int
     edit_attention_chunking_reason: str
     quantized_matmul_requested: bool
@@ -51,6 +57,13 @@ def resolve_text_encoder_residency(
             if total_memory is not None and total_memory <= AUTO_PARK_VRAM_THRESHOLD_BYTES:
                 return "park_after_prompt"
         return "keep_loaded"
+    return residency
+
+
+def resolve_decode_residency(requested: str | None) -> str:
+    residency = (requested or "auto").strip().lower()
+    if residency not in DECODE_RESIDENCY_OPTIONS:
+        raise ValueError(f"Unsupported decode residency: {requested}")
     return residency
 
 
@@ -104,6 +117,7 @@ def resolve_loader_policies(
     *,
     quantized_matmul: str,
     text_encoder_residency: str,
+    decode_residency: str,
     edit_attention_chunking: str,
     edit_attention_query_chunk_size: int,
     device: torch.device,
@@ -114,6 +128,7 @@ def resolve_loader_policies(
         text_encoder_residency,
         device,
     )
+    resolved_decode_residency = resolve_decode_residency(decode_residency)
     resolved_edit_attention_query_chunk_size, edit_attention_chunking_reason = (
         _resolve_edit_attention_query_chunk_size(
             edit_attention_chunking,
@@ -130,6 +145,7 @@ def resolve_loader_policies(
     use_qmm, qmm_reason = resolve_quantized_matmul(requested_qmm, device)
     return LoaderPolicyResolution(
         text_encoder_residency=resolved_text_encoder_residency,
+        decode_residency=resolved_decode_residency,
         edit_attention_query_chunk_size=resolved_edit_attention_query_chunk_size,
         edit_attention_chunking_reason=edit_attention_chunking_reason,
         quantized_matmul_requested=requested_qmm,

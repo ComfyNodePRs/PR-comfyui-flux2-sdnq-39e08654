@@ -47,6 +47,7 @@ def load_flux2_pipeline(
     model_source_custom: str | None = None,
     pipeline_variant: str = "auto",
     text_encoder_residency: str = "auto",
+    decode_residency: str = "auto",
     edit_attention_chunking: str = "auto",
     edit_attention_query_chunk_size: int = 1024,
 ) -> Flux2PipelineSession:
@@ -64,6 +65,7 @@ def load_flux2_pipeline(
     policies = resolve_loader_policies(
         quantized_matmul=quantized_matmul,
         text_encoder_residency=text_encoder_residency,
+        decode_residency=decode_residency,
         edit_attention_chunking=edit_attention_chunking,
         edit_attention_query_chunk_size=edit_attention_query_chunk_size,
         device=device_ctx.device,
@@ -78,6 +80,7 @@ def load_flux2_pipeline(
         device_ctx.dtype,
         policies.quantized_matmul,
         policies.text_encoder_residency,
+        policies.decode_residency,
         policies.edit_attention_query_chunk_size,
         local_files_only,
         low_cpu_mem_usage,
@@ -107,6 +110,7 @@ def load_flux2_pipeline(
         f"quantized_matmul_policy={policies.quantized_matmul_policy_reason} "
         f"quantized_matmul_reason={policies.quantized_matmul_reason} "
         f"text_encoder_residency={policies.text_encoder_residency} "
+        f"decode_residency={policies.decode_residency} "
         f"edit_attention_query_chunk_size={policies.edit_attention_query_chunk_size} "
         f"edit_attention_chunking_reason={policies.edit_attention_chunking_reason}"
     )
@@ -147,6 +151,7 @@ def load_flux2_pipeline(
         quantized_matmul=policies.quantized_matmul,
         is_distilled=bool(getattr(pipeline.config, "is_distilled", False)),
         text_encoder_residency=policies.text_encoder_residency,
+        decode_residency=policies.decode_residency,
         edit_attention_query_chunk_size=policies.edit_attention_query_chunk_size,
     )
     store_session(cache_key, session)

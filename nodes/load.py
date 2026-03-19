@@ -7,6 +7,7 @@ from comfy_api.latest import io
 from ..catalog.models import default_model_source, list_flux2_klein_models
 from ..loading.base import load_flux2_pipeline
 from ..loading.policies import (
+    DECODE_RESIDENCY_OPTIONS,
     DEFAULT_EDIT_ATTENTION_QUERY_CHUNK_SIZE,
     EDIT_ATTENTION_CHUNKING_OPTIONS,
     TEXT_ENCODER_RESIDENCY_OPTIONS,
@@ -61,6 +62,13 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
                     tooltip="Keep loaded, or park after prompt. Auto parks on MPS and <=24 GiB CUDA/ROCm.",
                 ),
                 io.Combo.Input(
+                    "decode_residency",
+                    options=list(DECODE_RESIDENCY_OPTIONS),
+                    default="auto",
+                    advanced=True,
+                    tooltip="Keep the transformer loaded for decode, or offload it before large PIL decodes. Auto is request-time memory-aware.",
+                ),
+                io.Combo.Input(
                     "edit_attention_chunking",
                     options=list(EDIT_ATTENTION_CHUNKING_OPTIONS),
                     default="auto",
@@ -113,6 +121,7 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
         dtype: str,
         quantized_matmul: str,
         text_encoder_residency: str,
+        decode_residency: str,
         edit_attention_chunking: str,
         edit_attention_query_chunk_size: int,
         local_files_only: bool,
@@ -127,6 +136,7 @@ class Flux2SDNQLoadPipelineNode(io.ComfyNode):
             dtype=dtype,
             quantized_matmul=quantized_matmul,
             text_encoder_residency=text_encoder_residency,
+            decode_residency=decode_residency,
             edit_attention_chunking=edit_attention_chunking,
             edit_attention_query_chunk_size=edit_attention_query_chunk_size,
             local_files_only=local_files_only,

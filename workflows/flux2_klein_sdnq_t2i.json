@@ -65,6 +65,15 @@
           "localized_name": "text_encoder_residency"
         },
         {
+          "name": "decode_residency",
+          "type": "COMBO",
+          "widget": {
+            "name": "decode_residency"
+          },
+          "link": null,
+          "localized_name": "decode_residency"
+        },
+        {
           "name": "edit_attention_chunking",
           "type": "COMBO",
           "widget": {
@@ -136,6 +145,7 @@
       },
       "widgets_values": [
         "FLUX.2-klein-9B-SDNQ-4bit-dynamic-svd-r32",
+        "auto",
         "auto",
         "auto",
         "auto",

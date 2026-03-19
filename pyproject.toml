@@ -1,6 +1,6 @@
 [project]
 name = "flux2-sdnq"
-version = "0.1.0"
+version = "0.2.0"
 description = "ComfyUI extension for FLUX.2 with SDNQ quantization."
 readme = "README.md"
 requires-python = ">=3.12"

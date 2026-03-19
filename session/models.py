@@ -19,8 +19,12 @@ class LoRARequest:
 
 @dataclass
 class Flux2LoRARuntimeState:
-    loaded_adapters_by_path: dict[str, str] = field(default_factory=dict)
-    active_signature: tuple[tuple[str, float], ...] = ()
+    native_loaded_adapters_by_path: dict[str, str] = field(default_factory=dict)
+    native_active_signature: tuple[tuple[str, float], ...] = ()
+    custom_loaded_bundles_by_path: dict[str, Any] = field(default_factory=dict)
+    custom_direct_hooks: dict[str, Any] = field(default_factory=dict)
+    custom_packed_qkv_hooks: dict[str, Any] = field(default_factory=dict)
+    custom_active_signature: tuple[tuple[str, float], ...] = ()
 
 
 @dataclass

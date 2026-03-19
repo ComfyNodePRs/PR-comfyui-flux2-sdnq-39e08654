@@ -1,4 +1,4 @@
-"""LoRA node definitions."""
+"""Adapter node definitions."""
 
 from __future__ import annotations
 
@@ -20,11 +20,12 @@ class Flux2SDNQLoRAApplyNode(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="Flux2SDNQLoRAApply",
-            display_name="FLUX.2 SDNQ LoRA Apply",
+            display_name="FLUX.2 SDNQ Adapter Apply",
             search_aliases=["flux2", "klein", "sdnq", "lora", "adapter"],
             category="flux2/sdnq",
             description=(
-                "Apply a transformer LoRA to the active FLUX.2 Klein pipeline. "
+                "Apply a transformer adapter to the active FLUX.2 Klein pipeline. "
+                "Standard LoRA uses the native diffusers path; LoKr uses the custom FLUX.2 adapter path. "
                 "Chain multiple nodes to stack multiple adapters."
             ),
             inputs=[
@@ -33,7 +34,7 @@ class Flux2SDNQLoRAApplyNode(io.ComfyNode):
                     "lora_name",
                     options=list_loras(),
                     default=MANUAL_ENTRY,
-                    tooltip="LoRA file from models/loras. Use <manual> to provide a custom path.",
+                    tooltip="Adapter file from models/loras. Use <manual> to provide a custom path.",
                 ),
                 io.Float.Input(
                     "strength",
@@ -41,13 +42,13 @@ class Flux2SDNQLoRAApplyNode(io.ComfyNode):
                     min=-5.0,
                     max=5.0,
                     step=0.05,
-                    tooltip="Adapter weight. Set to 0 to remove this LoRA request.",
+                    tooltip="Adapter weight. Set to 0 to remove this adapter request.",
                 ),
                 io.String.Input(
                     "lora_source_custom",
                     default="",
                     advanced=True,
-                    tooltip="Optional local LoRA path that overrides the combo selection.",
+                    tooltip="Optional local adapter path that overrides the combo selection.",
                 ),
             ],
             outputs=[Flux2PipelineIO.Output(display_name="pipeline")],
